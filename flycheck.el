@@ -9822,7 +9822,10 @@ itself, newlines included, so it reaches the window edge.
 
 BLOCK is the annotation text without surrounding newlines.  The overlay
 spans ANCHOR's newline and replaces it, through a `display' string, with
-a newline, the block and a newline again.  That placement satisfies two
+a newline again; its `before-string' puts a newline and the block ahead
+of that.  The block stays out of the `display' string because Emacs
+ignores `space' specs in one, and the block aligns its connectors with
+`:align-to'.  That placement satisfies two
 parts of Emacs at once.  Line numbers (`display-line-numbers-mode') go
 by the buffer position a screen row starts at: the block's rows start
 at the newline, inside the annotated line, so they get no number and
@@ -9857,7 +9860,12 @@ there is no newline to replace, the string hangs off ANCHOR as a
       (overlay-put ov 'priority 100)
       (cond
        (last (overlay-put ov 'before-string string))
-       (t (overlay-put ov 'display string)
+       ;; The block goes in the `before-string', where its `:align-to' pads
+       ;; work; Emacs ignores `space' specs inside a `display' string.  The
+       ;; `display' still stands in for the newline, which keeps the block's
+       ;; rows inside the annotated line for line numbers and motion.
+       (t (overlay-put ov 'before-string (substring string 0 -1))
+          (overlay-put ov 'display (substring string -1))
           ;; Gone with the newline it stood in for, when lines are joined
           (overlay-put ov 'evaporate t)))
       (flycheck-annotate--track ov))))

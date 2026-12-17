@@ -44,7 +44,13 @@ Line 2 gets an error and a warning; line 4 gets a warning."
   "Return OV's annotation string, minus the leading cursor-anchor space.
 Return nil for overlays that carry no annotation, such as tint overlays,
 so it doubles as a predicate for the message overlays."
-  (when-let* ((s (or (overlay-get ov 'display) (overlay-get ov 'before-string))))
+  (when-let* ((s (let ((before (overlay-get ov 'before-string))
+                       (display (overlay-get ov 'display)))
+                   ;; A `below' block is a `before-string' plus the newline
+                   ;; its `display' stands in for
+                   (if (and before (stringp display))
+                       (concat before display)
+                     (or display before)))))
     (if (get-text-property 0 'cursor s) (substring s 1) s)))
 
 (defun test-annotate/sideline (code msg-width win-width &optional gutter)
@@ -295,6 +301,8 @@ block replaces that line's newline, so it begins with one."
       ;; on the annotation.  A `display' string standing in for the
       ;; newline keeps the block's rows within the annotated line, which
       ;; the numbering skips and visual-line motion steps over as a unit.
+      ;; The block itself is that overlay's `before-string', where its
+      ;; `:align-to' pads work, which a `display' string ignores.
       (flycheck-buttercup-with-temp-buffer
         (insert "abcdef\nghijkl\n")
         (let* ((eol (save-excursion (goto-char (point-min)) (line-end-position)))
@@ -302,15 +310,16 @@ block replaces that line's newline, so it begins with one."
                                                   :checker 'emacs-lisp)))
                (flycheck-annotate--overlays nil)
                (ov (flycheck-annotate-below-style errs eol t))
-               (raw (overlay-get ov 'display)))
+               (raw (overlay-get ov 'before-string)))
           (expect (overlay-start ov) :to-equal eol)
           (expect (overlay-end ov) :to-equal (1+ eol))
-          (expect (overlay-get ov 'before-string) :to-be nil)
-          ;; the cursor stays after the code, then the newline it stands in
-          ;; for, the block, and a newline to end it
+          ;; the cursor stays after the code, then a newline and the block
           (expect (get-text-property 0 'cursor raw) :to-be t)
           (expect (string-prefix-p " \n" (substring-no-properties raw)) :to-be t)
-          (expect (string-suffix-p "\n" (substring-no-properties raw)) :to-be t)
+          (expect (string-suffix-p "\n" (substring-no-properties raw)) :to-be nil)
+          ;; and the newline it stands in for ends it
+          (expect (substring-no-properties (overlay-get ov 'display))
+                  :to-equal "\n")
           ;; and it goes with the newline when the lines are joined
           (save-excursion (goto-char eol) (delete-char 1))
           (expect (overlay-buffer ov) :to-be nil))))
