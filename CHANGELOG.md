@@ -42,6 +42,7 @@
 
 ### Bugs fixed
 
+- [#2438](https://github.com/flycheck/flycheck/pull/2438): A `below` annotation's connector stands under its error's column again, instead of in the first column whatever the column, since [#2368](https://github.com/flycheck/flycheck/pull/2368) made the block a `display` string, in which Emacs ignores the `:align-to` pad.
 - [#2437](https://github.com/flycheck/flycheck/pull/2437): Under `hl-line-mode`, a `below` annotation's rows stay plain to the window edge instead of taking the line highlight past their text, and the annotated line keeps its highlight to the edge instead of stopping at its last character.
 - [#2432](https://github.com/flycheck/flycheck/pull/2432): The related locations without a file of their own of an error in another file name that file, under the error's message, in the error list's `j` prompt and in its `↳` badge's tooltip, instead of a bare line and column that read as the current buffer's.
 - [#2432](https://github.com/flycheck/flycheck/pull/2432): A buffer that comes to visit another file, as when the file is renamed, is checked again under `save` or `mode-enabled`, instead of keeping errors that name the old file until the next edit, which jumping to an error or its related locations then opened.
